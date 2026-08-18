@@ -140,36 +140,8 @@ for (let i = 1; i <= CONFIG.galleryCount; i += 1) {
   gallerySlides.appendChild(slide);
 }
 
-/* Fondo collage: las 19 fotos se cargan SOLO cuando el usuario se acerca
-   a la galería. Así la portada abre rápido incluso desde datos móviles. */
-const galleryCollage = document.getElementById('galleryCollage');
-let galleryCollageLoaded = false;
-
-function loadGalleryCollage() {
-  if (!galleryCollage || galleryCollageLoaded) return;
-  galleryCollageLoaded = true;
-
-  for (let i = 1; i <= CONFIG.galleryCount; i += 1) {
-    const tile = document.createElement('span');
-    tile.className = 'gallery-collage-item';
-    tile.style.backgroundImage = `url("assets/images/galeria-${i}.jpg")`;
-    galleryCollage.appendChild(tile);
-  }
-}
-
-const gallerySection = document.getElementById('galeria');
-if (gallerySection && 'IntersectionObserver' in window) {
-  const collageObserver = new IntersectionObserver((entries, observer) => {
-    if (entries.some(entry => entry.isIntersecting)) {
-      loadGalleryCollage();
-      observer.disconnect();
-    }
-  }, { rootMargin: '900px 0px' });
-
-  collageObserver.observe(gallerySection);
-} else {
-  setTimeout(loadGalleryCollage, 7000);
-}
+/* Fondo collage optimizado: ahora es UNA sola imagen WebP liviana.
+   Ya no se cargan 19 fotos adicionales detrás del carrusel. */
 
 /* Más corazones, pero sutiles y sin tapar el carrusel. */
 const galleryHearts = document.getElementById('galleryHearts');
