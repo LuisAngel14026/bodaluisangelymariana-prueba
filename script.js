@@ -1,0 +1,585 @@
+const CONFIG = {
+  weddingDate: new Date('2027-01-09T17:00:00-06:00'),
+  galleryCount: 19,
+  galleryFallback: 'assets/images/galeria-1.jpg',
+  amazonUrl: ''
+};
+
+const RSVP_INVITATIONS = {
+  'ARTURO-7Q9K': {
+    family: 'Invitación de Arturo',
+    guests: [
+      { name: 'Arturo', type: 'fixed' },
+      { name: 'Jessi', type: 'fixed' },
+      { name: 'Mamá de Jessi', type: 'fixed' },
+      { name: 'Papá de Jessi', type: 'fixed' },
+      { name: 'Zay', type: 'fixed' },
+      { name: 'Memo', type: 'fixed' },
+      { name: 'Niña de Zay', type: 'fixed' }
+    ]
+  },
+
+  'MAMA-6P4R': {
+    family: 'Invitación de Mamá',
+    guests: [
+      { name: 'Mamá', type: 'fixed' },
+      { name: 'Papá', type: 'fixed' },
+      { name: 'Adrián', type: 'fixed' },
+      { name: 'Paola', type: 'fixed' },
+      { name: 'Karina', type: 'fixed' },
+      { name: 'Diego', type: 'fixed' }
+    ]
+  },
+
+  'COSITA-3N8X': {
+    family: 'Invitación de Cosita',
+    guests: [
+      { name: 'Cosita', type: 'fixed' },
+      { name: 'Acompañante', type: 'open' }
+    ]
+  }
+};
+
+/* ---------------- PRELOADER ---------------- */
+const preloader = document.getElementById('preloader');
+function hidePreloader() {
+  const minMs = 4600;
+  const startedAt = performance.now();
+  const remain = Math.max(0, minMs - startedAt);
+  setTimeout(() => {
+    document.body.classList.remove('is-loading');
+    preloader.classList.add('is-hidden');
+    setTimeout(() => preloader.remove(), 850);
+  }, remain);
+}
+if (document.readyState === 'complete') hidePreloader();
+else window.addEventListener('load', hidePreloader, { once: true });
+
+/* ---------------- AOS ---------------- */
+if (window.AOS) {
+  AOS.init({
+    duration: 1050,
+    once: false,
+    mirror: true,
+    offset: 58,
+    easing: 'cubic-bezier(.16,.84,.32,1)'
+  });
+  window.addEventListener('pageshow', () => AOS.refreshHard());
+}
+
+/* ---------------- MUSIC ---------------- */
+const musicButton = document.getElementById('musicButton');
+const music = document.getElementById('backgroundMusic');
+function syncMusicButton() {
+  const playing = !music.paused;
+  musicButton.classList.toggle('is-playing', playing);
+  musicButton.setAttribute('aria-pressed', String(playing));
+  musicButton.setAttribute('aria-label', playing ? 'Pausar música' : 'Reproducir música');
+}
+musicButton.addEventListener('click', async () => {
+  try {
+    if (music.paused) await music.play();
+    else music.pause();
+  } catch (err) {
+    showToast('Agrega tu MP3 en assets/audio/cancion-instrumental.mp3');
+  }
+  syncMusicButton();
+});
+music.addEventListener('play', syncMusicButton);
+music.addEventListener('pause', syncMusicButton);
+
+/* ---------------- COUNTDOWN ---------------- */
+const countdown = {
+  days: document.getElementById('days'),
+  hours: document.getElementById('hours'),
+  minutes: document.getElementById('minutes'),
+  seconds: document.getElementById('seconds')
+};
+function updateCountdown() {
+  const diff = CONFIG.weddingDate.getTime() - Date.now();
+  if (diff <= 0) {
+    countdown.days.textContent = '000';
+    countdown.hours.textContent = '00';
+    countdown.minutes.textContent = '00';
+    countdown.seconds.textContent = '00';
+    return;
+  }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  countdown.days.textContent = String(d).padStart(3, '0');
+  countdown.hours.textContent = String(h).padStart(2, '0');
+  countdown.minutes.textContent = String(m).padStart(2, '0');
+  countdown.seconds.textContent = String(s).padStart(2, '0');
+}
+updateCountdown();
+setInterval(updateCountdown, 1000);
+
+/* ---------------- GALLERY ---------------- */
+const gallerySlides = document.getElementById('gallerySlides');
+for (let i = 1; i <= CONFIG.galleryCount; i += 1) {
+  const slide = document.createElement('div');
+  slide.className = 'swiper-slide';
+  slide.innerHTML = `
+    <figure class="gallery-card">
+      <img src="assets/images/galeria-${i}.jpg" alt="Luis Ángel y Mariana — fotografía ${i}" loading="${i <= 2 ? 'eager' : 'lazy'}">
+    </figure>`;
+  const img = slide.querySelector('img');
+  img.addEventListener('error', () => {
+    if (!img.dataset.fallback) {
+      img.dataset.fallback = '1';
+      img.src = CONFIG.galleryFallback;
+    }
+  });
+  gallerySlides.appendChild(slide);
+}
+
+/* Fondo collage: usa las mismas 19 fotos, sin tocar tus archivos. */
+const galleryCollage = document.getElementById('galleryCollage');
+if (galleryCollage) {
+  for (let i = 1; i <= CONFIG.galleryCount; i += 1) {
+    const tile = document.createElement('span');
+    tile.className = 'gallery-collage-item';
+    tile.style.backgroundImage = `url("assets/images/galeria-${i}.jpg")`;
+    galleryCollage.appendChild(tile);
+  }
+}
+
+/* Más corazones, pero sutiles y sin tapar el carrusel. */
+const galleryHearts = document.getElementById('galleryHearts');
+if (galleryHearts) {
+  const heartLayout = [
+    [4,8,20,.50,4.6,-.7],[16,10,16,.33,5.1,-2.2],[84,9,18,.42,4.8,-1.4],[95,13,24,.46,5.5,-3.0],
+    [5,20,28,.46,5.2,-1.2],[94,23,19,.42,4.4,-2.5],[10,31,16,.35,5.8,-.4],[89,32,22,.45,5.0,-3.4],
+    [3,42,21,.40,4.9,-1.8],[96,43,27,.38,5.9,-2.1],[7,54,18,.36,5.4,-3.7],[92,55,20,.42,4.6,-.9],
+    [4,66,26,.39,6.2,-2.8],[96,67,17,.47,4.7,-1.1],[10,77,22,.44,5.0,-4.0],[89,79,29,.35,6.0,-.2],
+    [5,89,18,.42,4.5,-2.6],[17,93,15,.32,5.3,-.8],[83,92,16,.38,5.6,-3.1],[95,87,25,.43,4.9,-1.6],
+    [27,13,13,.28,4.7,-3.6],[72,14,14,.30,5.1,-.5],[25,88,14,.30,5.7,-2.3],[74,89,13,.28,4.8,-3.8]
+  ];
+  heartLayout.forEach(([x,y,size,opacity,duration,delay]) => {
+    const heart = document.createElement('span');
+    heart.className = 'gallery-floating-heart';
+    heart.textContent = '♡';
+    heart.style.setProperty('--x', `${x}%`);
+    heart.style.setProperty('--y', `${y}%`);
+    heart.style.setProperty('--size', `${size}px`);
+    heart.style.setProperty('--opacity', opacity);
+    heart.style.setProperty('--duration', `${duration}s`);
+    heart.style.setProperty('--delay', `${delay}s`);
+    galleryHearts.appendChild(heart);
+  });
+}
+
+let gallerySwiper = null;
+if (window.Swiper) {
+  gallerySwiper = new Swiper('.gallery-swiper', {
+    loop: true,
+    speed: 1150,
+    spaceBetween: 14,
+    centeredSlides: true,
+    grabCursor: true,
+    slidesPerView: 1.06,
+    autoplay: {
+      delay: 2200,
+      disableOnInteraction: false,
+      pauseOnMouseEnter: false,
+      waitForTransition: false
+    },
+    pagination: {
+      el: '.swiper-pagination',
+      clickable: true,
+      dynamicBullets: true
+    },
+    breakpoints: {
+      390: { slidesPerView: 1.08 },
+      430: { slidesPerView: 1.1 }
+    },
+    on: {
+      init(swiper) {
+        setTimeout(() => swiper.autoplay.start(), 120);
+      },
+      touchEnd(swiper) {
+        setTimeout(() => swiper.autoplay.start(), 80);
+      },
+      transitionEnd(swiper) {
+        if (!swiper.autoplay.running) swiper.autoplay.start();
+      }
+    }
+  });
+  const galleryEl = document.querySelector('.gallery-swiper');
+  ['pointerup', 'pointerleave', 'touchend', 'mouseup', 'mouseleave'].forEach((eventName) => {
+    galleryEl.addEventListener(eventName, () => {
+      setTimeout(() => gallerySwiper?.autoplay?.start(), 80);
+    }, { passive: true });
+  });
+}
+
+/* ---------------- AMAZON ---------------- */
+document.getElementById('amazonButton').addEventListener('click', () => {
+  if (!CONFIG.amazonUrl) {
+    showToast('Falta agregar la liga final de Amazon en script.js');
+    return;
+  }
+  window.open(CONFIG.amazonUrl, '_blank', 'noopener,noreferrer');
+});
+
+/* ---------------- RSVP ---------------- */
+const params = new URLSearchParams(location.search);
+const rsvpToken = params.get('r');
+const invitation = rsvpToken ? RSVP_INVITATIONS[rsvpToken] : null;
+const storageKey = `boda-rsvp-github-${rsvpToken || 'sin-codigo'}`;
+
+const modal = document.getElementById('rsvpModal');
+const screenStart = document.getElementById('rsvpScreenStart');
+const screenDecline = document.getElementById('rsvpScreenDecline');
+const screenDone = document.getElementById('rsvpScreenDone');
+const familyEl = document.getElementById('rsvpFamily');
+const placesEl = document.getElementById('rsvpPlaces');
+const guestListEl = document.getElementById('rsvpGuestList');
+const yesCountEl = document.getElementById('rsvpYesCount');
+const totalCountEl = document.getElementById('rsvpTotalCount');
+const validationEl = document.getElementById('rsvpValidation');
+const doneTitleEl = document.getElementById('rsvpDoneTitle');
+const doneTextEl = document.getElementById('rsvpDoneText');
+
+if (invitation) {
+  familyEl.textContent = invitation.family;
+  placesEl.textContent = `${invitation.guests.length} lugares reservados`;
+  totalCountEl.textContent = invitation.guests.length;
+}
+
+function setScreen(name) {
+  screenStart.hidden = name !== 'start';
+  screenDecline.hidden = name !== 'decline';
+  screenDone.hidden = name !== 'done';
+}
+
+function openRsvp(name = 'start') {
+  if (!invitation) {
+    showToast('Esta liga no contiene un código de invitación válido.');
+    return;
+  }
+
+  setScreen(name);
+  modal.classList.add('is-open');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('modal-open');
+}
+
+function closeRsvp() {
+  modal.classList.remove('is-open');
+  modal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('modal-open');
+}
+
+document
+  .querySelectorAll('[data-close-rsvp]')
+  .forEach(el => el.addEventListener('click', closeRsvp));
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeRsvp();
+});
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
+function readSaved() {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+function normalizeSavedAnswer(savedItem) {
+  if (typeof savedItem === 'string') {
+    return { response: savedItem, companionName: '' };
+  }
+
+  return savedItem || { response: '', companionName: '' };
+}
+
+function buildGuestList(saved = {}) {
+  if (!invitation) return;
+
+  guestListEl.innerHTML = '';
+
+  invitation.guests.forEach((guest, index) => {
+    const savedItem = normalizeSavedAnswer(saved[index]);
+    const isOpen = guest.type === 'open';
+
+    const item = document.createElement('article');
+    item.className = 'rsvp-guest';
+
+    item.innerHTML = `
+      <p class="rsvp-guest-name">
+        ${escapeHtml(guest.name)}
+        ${isOpen ? '<span class="rsvp-open-badge">Lugar abierto</span>' : ''}
+      </p>
+
+      <div class="rsvp-choices">
+        <div class="rsvp-choice">
+          <input
+            type="radio"
+            id="g-${index}-yes"
+            name="guest-${index}"
+            value="yes"
+            ${savedItem.response === 'yes' ? 'checked' : ''}
+          >
+          <label for="g-${index}-yes">Sí asistirá</label>
+        </div>
+
+        <div class="rsvp-choice">
+          <input
+            type="radio"
+            id="g-${index}-no"
+            name="guest-${index}"
+            value="no"
+            ${savedItem.response === 'no' ? 'checked' : ''}
+          >
+          <label for="g-${index}-no">No asistirá</label>
+        </div>
+      </div>
+
+      ${
+        isOpen
+          ? `
+            <div
+              class="rsvp-companion-field"
+              id="companion-wrap-${index}"
+              ${savedItem.response === 'yes' ? '' : 'hidden'}
+            >
+              <label for="companion-${index}">
+                Nombre completo del acompañante
+              </label>
+              <input
+                type="text"
+                id="companion-${index}"
+                maxlength="80"
+                autocomplete="name"
+                placeholder="Nombre y apellidos"
+                value="${escapeHtml(savedItem.companionName || '')}"
+              >
+            </div>
+          `
+          : ''
+      }
+    `;
+
+    guestListEl.appendChild(item);
+
+    if (isOpen) {
+      const yesRadio = item.querySelector(`#g-${index}-yes`);
+      const noRadio = item.querySelector(`#g-${index}-no`);
+      const companionWrap = item.querySelector(`#companion-wrap-${index}`);
+
+      const syncCompanionField = () => {
+        companionWrap.hidden = !yesRadio.checked;
+
+        if (noRadio.checked) {
+          const input = item.querySelector(`#companion-${index}`);
+          input.value = '';
+        }
+      };
+
+      yesRadio.addEventListener('change', syncCompanionField);
+      noRadio.addEventListener('change', syncCompanionField);
+    }
+  });
+
+  guestListEl
+    .querySelectorAll('input[type="radio"]')
+    .forEach(input => input.addEventListener('change', updateSummary));
+
+  updateSummary();
+}
+
+function getAnswers() {
+  const result = {};
+
+  if (!invitation) return result;
+
+  invitation.guests.forEach((guest, index) => {
+    const selected = document.querySelector(
+      `input[name="guest-${index}"]:checked`
+    );
+
+    if (!selected) return;
+
+    result[index] = {
+      response: selected.value,
+      companionName: ''
+    };
+
+    if (guest.type === 'open' && selected.value === 'yes') {
+      const nameInput = document.getElementById(`companion-${index}`);
+      result[index].companionName = nameInput?.value.trim() || '';
+    }
+  });
+
+  return result;
+}
+
+function updateSummary() {
+  const answers = getAnswers();
+
+  const yes = Object.values(answers)
+    .filter(item => item.response === 'yes')
+    .length;
+
+  yesCountEl.textContent = yes;
+  validationEl.hidden = true;
+}
+
+function validateAnswers(answers) {
+  if (!invitation) return 'Invitación no encontrada.';
+
+  if (Object.keys(answers).length !== invitation.guests.length) {
+    return 'Falta responder Sí o No para uno o más invitados.';
+  }
+
+  for (let index = 0; index < invitation.guests.length; index += 1) {
+    const guest = invitation.guests[index];
+    const answer = answers[index];
+
+    if (
+      guest.type === 'open' &&
+      answer.response === 'yes' &&
+      !answer.companionName
+    ) {
+      return 'Escribe el nombre completo del acompañante.';
+    }
+  }
+
+  return '';
+}
+
+function saveRsvp(type, answers) {
+  const payload = {
+    token: rsvpToken,
+    family: invitation.family,
+    type,
+    answers,
+    savedAt: new Date().toISOString()
+  };
+
+  localStorage.setItem(storageKey, JSON.stringify(payload));
+  renderSaved(payload);
+}
+
+function getConfirmedNames(answers) {
+  return invitation.guests.flatMap((guest, index) => {
+    const answer = normalizeSavedAnswer(answers[index]);
+
+    if (answer.response !== 'yes') return [];
+
+    if (guest.type === 'open') {
+      return [answer.companionName || 'Acompañante'];
+    }
+
+    return [guest.name];
+  });
+}
+
+function renderSaved(payload) {
+  if (payload.type === 'declined') {
+    doneTitleEl.textContent =
+      'Hemos registrado que no podrán asistir.';
+
+    doneTextEl.textContent =
+      `La respuesta de ${invitation.family} quedó guardada en este dispositivo.`;
+  } else {
+    const names = getConfirmedNames(payload.answers);
+
+    doneTitleEl.textContent =
+      `${names.length} de ${invitation.guests.length} asistirán.`;
+
+    doneTextEl.textContent = names.length
+      ? `Confirmados: ${names.join(', ')}.`
+      : 'No se confirmó ningún asistente.';
+  }
+
+  openRsvp('done');
+}
+
+document.getElementById('rsvpYes').addEventListener('click', () => {
+  if (!invitation) {
+    showToast('Usa el enlace personalizado que te enviaron los novios.');
+    return;
+  }
+
+  const saved = readSaved();
+  buildGuestList(saved?.type === 'confirmed' ? saved.answers : {});
+  openRsvp('start');
+});
+
+document.getElementById('rsvpNo').addEventListener('click', () => {
+  if (!invitation) {
+    showToast('Usa el enlace personalizado que te enviaron los novios.');
+    return;
+  }
+
+  openRsvp('decline');
+});
+
+document.getElementById('rsvpSave').addEventListener('click', () => {
+  const answers = getAnswers();
+  const error = validateAnswers(answers);
+
+  if (error) {
+    validationEl.textContent = error;
+    validationEl.hidden = false;
+    return;
+  }
+
+  saveRsvp('confirmed', answers);
+});
+
+document
+  .getElementById('rsvpConfirmDecline')
+  .addEventListener('click', () => {
+    const answers = {};
+
+    invitation.guests.forEach((guest, index) => {
+      answers[index] = {
+        response: 'no',
+        companionName: ''
+      };
+    });
+
+    saveRsvp('declined', answers);
+  });
+
+document
+  .getElementById('rsvpDeclineBack')
+  .addEventListener('click', () => {
+    closeRsvp();
+  });
+
+document.getElementById('rsvpEdit').addEventListener('click', () => {
+  const saved = readSaved();
+
+  if (saved?.type === 'confirmed') {
+    buildGuestList(saved.answers);
+    setScreen('start');
+  } else {
+    closeRsvp();
+  }
+});
+
+/* ---------------- TOAST ---------------- */
+const toast = document.getElementById('toast');
+let toastTimer;
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 3200);
+}

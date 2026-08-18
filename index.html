@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070707">
+  <meta name="description" content="Invitación de boda de Luis Ángel y Mariana — 9 de enero de 2027.">
+  <title>Luis Ángel & Mariana | 09.01.2027</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="is-loading">
+  <div class="ambient ambient--one" aria-hidden="true"></div>
+  <div class="ambient ambient--two" aria-hidden="true"></div>
+
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader-heart-wrap">
+      <svg class="preloader-heart" viewBox="0 0 240 215" aria-hidden="true">
+        <path d="M120 198 C102 180 30 132 23 76 C18 38 43 18 73 18 C95 18 111 30 120 49 C129 30 145 18 167 18 C197 18 222 38 217 76 C210 132 138 180 120 198Z"></path>
+      </svg>
+      <div class="preloader-monogram" aria-hidden="true">
+        <span class="mono mono-l">L</span>
+        <span class="mono mono-amp">&amp;</span>
+        <span class="mono mono-m">M</span>
+      </div>
+      <span class="preloader-light" aria-hidden="true"></span>
+    </div>
+    <p class="preloader-date">09 · 01 · 2027</p>
+  </div>
+
+  <button class="music-button" id="musicButton" type="button" aria-label="Reproducir música" aria-pressed="false">
+    <span class="music-pulse" aria-hidden="true"></span>
+    <i class="fa-solid fa-music" aria-hidden="true"></i>
+  </button>
+  <audio id="backgroundMusic" loop preload="none">
+    <source src="assets/audio/cancion-instrumental.mp3" type="audio/mpeg">
+  </audio>
+
+  <main class="site-shell">
+    <div class="phone-invitation">
+      <section class="art-section cover-section has-printed-music" id="inicio">
+        <img src="assets/design/01-portada.webp" alt="Luis Ángel y Mariana, 9 de enero de 2027" fetchpriority="high">
+        <a class="cover-discover" href="#bendicion" aria-label="Descubrir invitación"></a>
+      </section>
+
+      <section class="art-section" id="bendicion" data-aos="premium-reveal">
+        <img src="assets/design/02-bendicion.webp" alt="Con la bendición de Dios" loading="lazy">
+      </section>
+
+      <section class="art-section" id="fecha" data-aos="premium-reveal">
+        <img src="assets/design/03-fecha.webp" alt="Sábado 09 de enero de 2027" loading="lazy">
+      </section>
+
+      <section class="countdown-section" id="cuenta-regresiva" data-aos="premium-reveal">
+        <img src="assets/design/04-cuenta-regresiva.webp" alt="Falta muy poco para nuestro gran día" loading="lazy">
+
+        <div class="count-chip count-chip--days">
+          <div class="count-value" id="days">000</div>
+          <div class="count-label">DÍAS</div>
+        </div>
+        <div class="count-chip count-chip--hours">
+          <div class="count-value" id="hours">00</div>
+          <div class="count-label">HORAS</div>
+        </div>
+        <div class="count-chip count-chip--minutes">
+          <div class="count-value" id="minutes">00</div>
+          <div class="count-label">MINUTOS</div>
+        </div>
+        <div class="count-chip count-chip--seconds">
+          <div class="count-value" id="seconds">00</div>
+          <div class="count-label">SEGUNDOS</div>
+        </div>
+
+        <div class="sand-animation" aria-hidden="true">
+          <span class="sand-thread"></span>
+          <span class="sand-grain sand-grain--1"></span>
+          <span class="sand-grain sand-grain--2"></span>
+          <span class="sand-grain sand-grain--3"></span>
+        </div>
+      </section>
+
+      <section class="art-section art-section--interactive" id="ceremonia" data-aos="premium-reveal">
+        <img src="assets/design/05-ceremonia.webp" alt="Ceremonia religiosa en el Templo del Señor de La Piedad, 5:00 PM" loading="lazy">
+        <a class="hotspot ceremony-hotspot" href="https://www.google.com/maps/place/Santuario+del+Se%C3%B1or+de+La+Piedad/@20.340875,-102.0253344,17z/data=!4m14!1m7!3m6!1s0x842c1f01c89ba013:0x4a304673e50316ce!2sSantuario+del+Se%C3%B1or+de+La+Piedad!8m2!3d20.340875!4d-102.0227595!16s%2Fg%2F1q5bn7rcy!3m5!1s0x842c1f01c89ba013:0x4a304673e50316ce!8m2!3d20.340875!4d-102.0227595!16s%2Fg%2F1q5bn7rcy?authuser=0&entry=ttu&g_ep=EgoyMDI2MDgxMi4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" aria-label="Ver ubicación del Templo del Señor de La Piedad"></a>
+      </section>
+
+      <section class="art-section" id="padres-padrinos" data-aos="premium-reveal">
+        <img src="assets/design/06-padres-padrinos.webp" alt="Padres de la novia, padres del novio y padrinos" loading="lazy">
+      </section>
+
+      <section class="art-section art-section--interactive" id="recepcion" data-aos="premium-reveal">
+        <img src="assets/design/07-recepcion.webp" alt="Recepción en Salón Turquesa, 6:30 PM" loading="lazy">
+        <a class="hotspot reception-hotspot" href="https://www.google.com/maps/place/Sal%C3%B3n+Turquesa%2FTerraza+Le%C3%B3n+hoteles+cerca/@20.3689235,-102.0296671,17z/data=!3m1!4b1!4m6!3m5!1s0x842c1fb959837fd9:0xc95277f598660b52!8m2!3d20.3689235!4d-102.0270922!16s%2Fg%2F11j4b7v718?authuser=0&entry=ttu&g_ep=EgoyMDI2MDgxMi4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" aria-label="Ver ubicación de Salón Turquesa"></a>
+      </section>
+
+      <section class="art-section" id="itinerario" data-aos="premium-reveal">
+        <img src="assets/design/08-itinerario.webp" alt="Itinerario de nuestro gran día" loading="lazy">
+      </section>
+
+      <section class="art-section" id="vestimenta" data-aos="premium-reveal">
+        <img src="assets/design/09-vestimenta.webp" alt="Código de vestimenta: todos de negro" loading="lazy">
+      </section>
+
+      <section class="gallery-section" id="galeria" data-aos="premium-reveal">
+        <div class="gallery-collage-layer" id="galleryCollage" aria-hidden="true"></div>
+        <div class="gallery-hearts-layer" id="galleryHearts" aria-hidden="true"></div>
+        <div class="gallery-inner">
+          <p class="gold-kicker">Nuestra historia</p>
+          <h2>Momentos que<br>amamos</h2>
+          <div class="swiper gallery-swiper">
+            <div class="swiper-wrapper" id="gallerySlides"></div>
+            <div class="swiper-pagination"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="art-section art-section--interactive rsvp-art" id="confirmacion" data-aos="premium-reveal">
+        <img src="assets/design/11-rsvp.webp" alt="Confirma tu asistencia" loading="lazy">
+        <button class="hotspot rsvp-yes-hotspot" id="rsvpYes" type="button" aria-label="Sí asistiré"></button>
+        <button class="hotspot rsvp-no-hotspot" id="rsvpNo" type="button" aria-label="No asistiré"></button>
+      </section>
+
+      <section class="art-section art-section--interactive" id="regalos" data-aos="premium-reveal">
+        <img src="assets/design/12-regalos.webp" alt="Mesa de regalos en Amazon" loading="lazy">
+        <button class="hotspot amazon-hotspot" id="amazonButton" type="button" aria-label="Ver mesa en Amazon"></button>
+      </section>
+
+      <section class="art-section" id="cierre" data-aos="premium-reveal">
+        <img src="assets/design/13-cierre.webp" alt="Luis Ángel y Mariana. Gracias por ser parte de nuestra historia" loading="lazy">
+      </section>
+    </div>
+  </main>
+
+  <div class="rsvp-modal" id="rsvpModal" aria-hidden="true">
+    <div class="rsvp-backdrop" data-close-rsvp></div>
+    <section class="rsvp-panel" role="dialog" aria-modal="true" aria-labelledby="rsvpTitle">
+      <button class="rsvp-close" type="button" data-close-rsvp aria-label="Cerrar">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+
+      <div class="rsvp-screen" id="rsvpScreenStart">
+        <p class="gold-kicker">Tu invitación</p>
+        <h2 id="rsvpTitle">¿Quiénes nos acompañarán?</h2>
+        <p class="rsvp-family" id="rsvpFamily"></p>
+        <p class="rsvp-places" id="rsvpPlaces"></p>
+        <p class="rsvp-copy">Indica <strong>Sí</strong> o <strong>No</strong> para cada integrante de esta invitación.</p>
+        <div class="rsvp-guests" id="rsvpGuestList"></div>
+        <p class="rsvp-validation" id="rsvpValidation" hidden>Falta responder por uno o más invitados.</p>
+        <div class="rsvp-summary">Asistirán <strong id="rsvpYesCount">0</strong> de <strong id="rsvpTotalCount">0</strong>.</div>
+        <button class="rsvp-action rsvp-action--primary" id="rsvpSave" type="button">Confirmar asistencia</button>
+      </div>
+
+      <div class="rsvp-screen" id="rsvpScreenDecline" hidden>
+        <p class="gold-kicker">Confirmación</p>
+        <h2>Los vamos a extrañar</h2>
+        <p class="rsvp-copy">¿Confirmas que ninguno de los integrantes de esta invitación podrá acompañarnos?</p>
+        <button class="rsvp-action rsvp-action--primary" id="rsvpConfirmDecline" type="button">Confirmar que no asistiremos</button>
+        <button class="rsvp-back-link" id="rsvpDeclineBack" type="button">Volver</button>
+      </div>
+
+      <div class="rsvp-screen" id="rsvpScreenDone" hidden>
+        <p class="gold-kicker">Respuesta registrada</p>
+        <h2>¡Gracias!</h2>
+        <p class="rsvp-done-title" id="rsvpDoneTitle"></p>
+        <p class="rsvp-copy" id="rsvpDoneText"></p>
+        <button class="rsvp-action rsvp-action--secondary" id="rsvpEdit" type="button">Modificar respuesta</button>
+      </div>
+
+      <p class="rsvp-note">Esta versión de prueba guarda la respuesta solo en este navegador. Después se puede conectar con Google Sheets.</p>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
