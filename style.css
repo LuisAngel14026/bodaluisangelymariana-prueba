@@ -885,3 +885,51 @@ body:not(.is-loading) .music-button {
   border-color: rgba(223,197,143,.78);
   box-shadow: 0 0 0 3px rgba(223,197,143,.07);
 }
+
+
+/* ============================================================
+   GALERÍA — CARGA PROGRESIVA V3.4
+   Mantiene la calidad visible y evita descargar todo al inicio.
+============================================================ */
+.gallery-card {
+  isolation: isolate;
+}
+
+.gallery-photo-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    linear-gradient(
+      110deg,
+      rgba(232,226,215,.72) 8%,
+      rgba(250,247,241,.92) 18%,
+      rgba(232,226,215,.72) 33%
+    );
+  background-size: 200% 100%;
+  animation: galleryPhotoShimmer 1.7s linear infinite;
+  transition: opacity .55s ease;
+}
+
+.gallery-card.is-loaded .gallery-photo-loader {
+  opacity: 0;
+}
+
+.gallery-card img {
+  position: relative;
+  z-index: 1;
+  opacity: 0;
+  transform: scale(1.018);
+  transition:
+    opacity .72s ease,
+    transform 1.05s cubic-bezier(.16,.84,.32,1);
+}
+
+.gallery-card img.is-loaded {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@keyframes galleryPhotoShimmer {
+  to { background-position-x: -200%; }
+}

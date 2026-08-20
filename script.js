@@ -42,7 +42,11 @@ const RSVP_INVITATIONS = {
 
 /* ---------------- PRELOADER ---------------- */
 const preloader = document.getElementById('preloader');
-const PRELOADER_DURATION = 4600;
+
+/* 5.7 s: alcanza a apreciarse el corazón, varios latidos y
+   prácticamente una vuelta completa de la lucecita dorada. */
+const PRELOADER_DURATION = 5700;
+const preloaderStartedAt = performance.now();
 
 function hidePreloader() {
   if (!preloader || preloader.classList.contains('is-hidden')) return;
@@ -51,14 +55,17 @@ function hidePreloader() {
   setTimeout(() => preloader.remove(), 850);
 }
 
-/* IMPORTANTE: el loader ya NO espera a que descarguen las 19 fotos.
-   Sale a los 4.6 s aunque las imágenes sigan cargándose en segundo plano. */
+/* El loader tiene duración fija y NO espera a las fotografías. */
 setTimeout(hidePreloader, PRELOADER_DURATION);
 
-/* Failsafe adicional por si el navegador reanuda/restaura la pestaña. */
-window.addEventListener('pageshow', () => {
-  setTimeout(hidePreloader, 50);
-}, { once: true });
+/* Si el navegador restaura la página desde memoria (atrás/adelante),
+   respeta el tiempo restante en lugar de ocultarlo casi de inmediato. */
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  const elapsed = performance.now() - preloaderStartedAt;
+  const remaining = Math.max(0, PRELOADER_DURATION - elapsed);
+  setTimeout(hidePreloader, remaining);
+});
 
 /* ---------------- AOS ---------------- */
 if (window.AOS) {
@@ -122,28 +129,127 @@ updateCountdown();
 setInterval(updateCountdown, 1000);
 
 /* ---------------- GALLERY ---------------- */
+/*
+  Optimización V3.4
+  - La página NO descarga las 19 fotos al abrir.
+  - Cuando el usuario se acerca a la galería, precarga las primeras.
+  - Después carga el resto de manera progresiva en tiempos ociosos.
+  - Si existen galeria-1.webp ... galeria-19.webp, usa esas versiones.
+  - Si todavía no existen, vuelve automáticamente a los JPG originales.
+*/
 const gallerySlides = document.getElementById('gallerySlides');
+const gallerySection = document.getElementById('galeria');
+const galleryImages = [];
+
 for (let i = 1; i <= CONFIG.galleryCount; i += 1) {
   const slide = document.createElement('div');
   slide.className = 'swiper-slide';
+
   slide.innerHTML = `
     <figure class="gallery-card">
-      <img src="assets/images/galeria-${i}.jpg" alt="Luis Ángel y Mariana — fotografía ${i}" loading="${i <= 2 ? 'eager' : 'lazy'}">
+      <span class="gallery-photo-loader" aria-hidden="true"></span>
+      <img
+        alt="Luis Ángel y Mariana — fotografía ${i}"
+        decoding="async"
+        loading="lazy"
+        fetchpriority="low"
+        data-index="${i}"
+      >
     </figure>`;
+
   const img = slide.querySelector('img');
+
+  img.addEventListener('load', () => {
+    img.classList.add('is-loaded');
+    img.closest('.gallery-card')?.classList.add('is-loaded');
+  });
+
   img.addEventListener('error', () => {
-    if (!img.dataset.fallback) {
-      img.dataset.fallback = '1';
-      img.src = CONFIG.galleryFallback;
+    /* Si por alguna razón falla WebP, usa el JPG original. */
+    if (img.dataset.extension === 'webp' && !img.dataset.jpgFallback) {
+      img.dataset.jpgFallback = '1';
+      img.dataset.extension = 'jpg';
+      img.src = `assets/images/galeria-${i}.jpg`;
     }
   });
+
+  galleryImages.push(img);
   gallerySlides.appendChild(slide);
 }
 
-/* Fondo collage optimizado: ahora es UNA sola imagen WebP liviana.
+/* Detecta una sola vez si las versiones WebP ya existen. */
+let galleryExtensionPromise = null;
+function detectGalleryExtension() {
+  if (galleryExtensionPromise) return galleryExtensionPromise;
+
+  galleryExtensionPromise = new Promise((resolve) => {
+    const probe = new Image();
+    probe.onload = () => resolve('webp');
+    probe.onerror = () => resolve('jpg');
+    probe.src = 'assets/images/galeria-1.webp';
+  });
+
+  return galleryExtensionPromise;
+}
+
+async function loadGalleryImage(index, priority = 'low') {
+  const img = galleryImages[index];
+  if (!img || img.dataset.loadedRequested === '1') return;
+
+  img.dataset.loadedRequested = '1';
+  img.fetchPriority = priority;
+
+  const extension = await detectGalleryExtension();
+  img.dataset.extension = extension;
+  img.src = `assets/images/galeria-${index + 1}.${extension}`;
+}
+
+function loadGalleryNeighborhood(activeIndex = 0) {
+  const indexes = new Set([
+    activeIndex,
+    activeIndex - 1,
+    activeIndex + 1,
+    activeIndex + 2
+  ]);
+
+  indexes.forEach((index) => {
+    if (index >= 0 && index < galleryImages.length) {
+      loadGalleryImage(index, index === activeIndex ? 'high' : 'low');
+    }
+  });
+}
+
+function scheduleRemainingGalleryImages() {
+  let next = 5;
+
+  const loadBatch = () => {
+    const limit = Math.min(next + 2, galleryImages.length);
+
+    while (next < limit) {
+      loadGalleryImage(next, 'low');
+      next += 1;
+    }
+
+    if (next < galleryImages.length) {
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(loadBatch, { timeout: 1200 });
+      } else {
+        setTimeout(loadBatch, 450);
+      }
+    }
+  };
+
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(loadBatch, { timeout: 1000 });
+  } else {
+    setTimeout(loadBatch, 450);
+  }
+}
+
+/* Fondo collage optimizado: UNA sola imagen WebP liviana.
    Ya no se cargan 19 fotos adicionales detrás del carrusel. */
 
-/* Más corazones, pero sutiles y sin tapar el carrusel. */
+/* Corazones delicados alrededor de la galería. */
 const galleryHearts = document.getElementById('galleryHearts');
 if (galleryHearts) {
   const heartLayout = [
@@ -154,6 +260,7 @@ if (galleryHearts) {
     [5,89,18,.42,4.5,-2.6],[17,93,15,.32,5.3,-.8],[83,92,16,.38,5.6,-3.1],[95,87,25,.43,4.9,-1.6],
     [27,13,13,.28,4.7,-3.6],[72,14,14,.30,5.1,-.5],[25,88,14,.30,5.7,-2.3],[74,89,13,.28,4.8,-3.8]
   ];
+
   heartLayout.forEach(([x,y,size,opacity,duration,delay]) => {
     const heart = document.createElement('span');
     heart.className = 'gallery-floating-heart';
@@ -169,6 +276,7 @@ if (galleryHearts) {
 }
 
 let gallerySwiper = null;
+
 if (window.Swiper) {
   gallerySwiper = new Swiper('.gallery-swiper', {
     loop: true,
@@ -196,6 +304,10 @@ if (window.Swiper) {
       init(swiper) {
         setTimeout(() => swiper.autoplay.start(), 120);
       },
+      slideChange(swiper) {
+        const real = Number.isFinite(swiper.realIndex) ? swiper.realIndex : 0;
+        loadGalleryNeighborhood(real);
+      },
       touchEnd(swiper) {
         setTimeout(() => swiper.autoplay.start(), 80);
       },
@@ -204,12 +316,44 @@ if (window.Swiper) {
       }
     }
   });
+
   const galleryEl = document.querySelector('.gallery-swiper');
   ['pointerup', 'pointerleave', 'touchend', 'mouseup', 'mouseleave'].forEach((eventName) => {
     galleryEl.addEventListener(eventName, () => {
       setTimeout(() => gallerySwiper?.autoplay?.start(), 80);
     }, { passive: true });
   });
+}
+
+/* Empieza a preparar las fotos ANTES de que la galería llegue a pantalla,
+   sin castigar la carga inicial de la invitación. */
+let galleryWarmStarted = false;
+function warmGallery() {
+  if (galleryWarmStarted) return;
+  galleryWarmStarted = true;
+
+  for (let i = 0; i < Math.min(5, galleryImages.length); i += 1) {
+    loadGalleryImage(i, i === 0 ? 'high' : 'low');
+  }
+
+  scheduleRemainingGalleryImages();
+}
+
+if ('IntersectionObserver' in window && gallerySection) {
+  const galleryObserver = new IntersectionObserver((entries, observer) => {
+    if (entries.some(entry => entry.isIntersecting)) {
+      warmGallery();
+      observer.disconnect();
+    }
+  }, {
+    root: null,
+    rootMargin: '1400px 0px',
+    threshold: 0
+  });
+
+  galleryObserver.observe(gallerySection);
+} else {
+  setTimeout(warmGallery, 1800);
 }
 
 /* ---------------- AMAZON ---------------- */
