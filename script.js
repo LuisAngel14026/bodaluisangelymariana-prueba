@@ -5,6 +5,27 @@ const CONFIG = {
   amazonUrl: ''
 };
 
+/* ============================================================
+   MESA DE REGALOS — EDITA AQUÍ TUS DATOS
+   Por ahora se dejan números de ejemplo.
+============================================================ */
+const GIFT_DATA = {
+  banks: [
+    {
+      owner: 'Luis Ángel',
+      bank: 'BANAMEX',
+      clabe: '000000000000000000',
+      card: '0000 0000 0000 0000'
+    },
+    {
+      owner: 'Mariana',
+      bank: 'BBVA',
+      clabe: '000000000000000000',
+      card: '0000 0000 0000 0000'
+    }
+  ]
+};
+
 const RSVP_INVITATIONS = {
   'ARTURO-7Q9K': {
     family: 'Invitación de Arturo',
@@ -356,14 +377,175 @@ if ('IntersectionObserver' in window && gallerySection) {
   setTimeout(warmGallery, 1800);
 }
 
-/* ---------------- AMAZON ---------------- */
-document.getElementById('amazonButton').addEventListener('click', () => {
-  if (!CONFIG.amazonUrl) {
-    showToast('Falta agregar la liga final de Amazon en script.js');
-    return;
-  }
-  window.open(CONFIG.amazonUrl, '_blank', 'noopener,noreferrer');
-});
+/* ---------------- MESA DE REGALOS ---------------- */
+/*
+  Se transforma únicamente la sección #regalos.
+  No modifica ninguna otra pantalla de la invitación.
+*/
+const giftsSection = document.getElementById('regalos');
+
+if (giftsSection) {
+  giftsSection.classList.remove('art-section', 'art-section--interactive');
+  giftsSection.classList.add('gift-section-premium');
+
+  const bankCards = GIFT_DATA.banks.map((item, index) => `
+    <article class="gift-bank-card">
+      <div class="gift-bank-heading">
+        <div>
+          <p class="gift-bank-owner">${escapeHtml(item.owner)}</p>
+          <p class="gift-bank-name">${escapeHtml(item.bank)}</p>
+        </div>
+        <span class="gift-bank-icon" aria-hidden="true">
+          <i class="fa-solid fa-building-columns"></i>
+        </span>
+      </div>
+
+      <div class="gift-bank-row">
+        <div class="gift-bank-copy">
+          <span class="gift-bank-label">CLABE interbancaria</span>
+          <strong>${escapeHtml(item.clabe)}</strong>
+        </div>
+        <button
+          class="gift-copy-button"
+          type="button"
+          data-copy-gift="${escapeHtml(item.clabe)}"
+          aria-label="Copiar CLABE de ${escapeHtml(item.owner)}"
+        >
+          <i class="fa-regular fa-copy"></i>
+        </button>
+      </div>
+
+      <div class="gift-bank-row">
+        <div class="gift-bank-copy">
+          <span class="gift-bank-label">Número de tarjeta</span>
+          <strong>${escapeHtml(item.card)}</strong>
+        </div>
+        <button
+          class="gift-copy-button"
+          type="button"
+          data-copy-gift="${escapeHtml(item.card.replace(/\s/g, ''))}"
+          aria-label="Copiar número de tarjeta de ${escapeHtml(item.owner)}"
+        >
+          <i class="fa-regular fa-copy"></i>
+        </button>
+      </div>
+    </article>
+  `).join('');
+
+  giftsSection.innerHTML = `
+    <div class="gift-premium-shell">
+      <div class="gift-premium-icon" aria-hidden="true">
+        <i class="fa-solid fa-gift"></i>
+      </div>
+
+      <p class="gift-premium-kicker">MESA DE REGALOS</p>
+      <span class="gift-premium-separator" aria-hidden="true"></span>
+
+      <h2>Tu compañía es<br>nuestro mejor regalo</h2>
+
+      <div class="gift-premium-heartline" aria-hidden="true">
+        <span></span><i class="fa-solid fa-heart"></i><span></span>
+      </div>
+
+      <p class="gift-premium-intro">
+        Si desean tener un detalle con nosotros, les compartimos algunas opciones
+        para hacerlo de la manera que les sea más cómoda.
+      </p>
+
+      <div class="gift-premium-block">
+        <div class="gift-premium-block-title">
+          <i class="fa-solid fa-gift" aria-hidden="true"></i>
+          <span>Mesa de regalos</span>
+        </div>
+
+        <button class="gift-amazon-button" id="amazonButton" type="button">
+          <span class="gift-amazon-mark" aria-hidden="true">a</span>
+          <span>VER MESA EN AMAZON</span>
+          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="gift-premium-block gift-premium-block--detail">
+        <div class="gift-premium-block-title">
+          <i class="fa-regular fa-credit-card" aria-hidden="true"></i>
+          <span>Detalle con cariño</span>
+        </div>
+
+        <p class="gift-premium-detail-copy">
+          Si desean acompañarnos también en este nuevo comienzo,
+          cualquier detalle será recibido con muchísimo cariño y gratitud.
+        </p>
+
+        <button
+          class="gift-options-button"
+          id="giftOptionsButton"
+          type="button"
+          aria-expanded="false"
+          aria-controls="giftBankOptions"
+        >
+          <span>VER OPCIONES</span>
+          <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="gift-bank-panel" id="giftBankOptions" hidden>
+        ${bankCards}
+      </div>
+
+      <p class="gift-premium-thanks">
+        Gracias por acompañarnos en este momento tan especial.
+      </p>
+    </div>
+  `;
+
+  const amazonButton = document.getElementById('amazonButton');
+  amazonButton?.addEventListener('click', () => {
+    if (!CONFIG.amazonUrl) {
+      showToast('Falta agregar la liga final de Amazon en script.js');
+      return;
+    }
+    window.open(CONFIG.amazonUrl, '_blank', 'noopener,noreferrer');
+  });
+
+  const optionsButton = document.getElementById('giftOptionsButton');
+  const bankPanel = document.getElementById('giftBankOptions');
+
+  optionsButton?.addEventListener('click', () => {
+    const willOpen = bankPanel.hasAttribute('hidden');
+
+    if (willOpen) {
+      bankPanel.removeAttribute('hidden');
+      requestAnimationFrame(() => bankPanel.classList.add('is-open'));
+    } else {
+      bankPanel.classList.remove('is-open');
+      setTimeout(() => bankPanel.setAttribute('hidden', ''), 280);
+    }
+
+    optionsButton.setAttribute('aria-expanded', String(willOpen));
+    optionsButton.classList.toggle('is-open', willOpen);
+  });
+
+  giftsSection.querySelectorAll('[data-copy-gift]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const value = button.dataset.copyGift || '';
+
+      try {
+        await navigator.clipboard.writeText(value);
+        showToast('Dato copiado');
+      } catch {
+        const textarea = document.createElement('textarea');
+        textarea.value = value;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        textarea.remove();
+        showToast('Dato copiado');
+      }
+    });
+  });
+}
 
 /* ---------------- RSVP ---------------- */
 const params = new URLSearchParams(location.search);
