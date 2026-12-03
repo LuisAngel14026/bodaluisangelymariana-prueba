@@ -1,0 +1,9 @@
+INVITACIÓN INDIVIDUAL PARA LUIS
+
+Esta es una copia independiente del sitio original. Conserva sus imágenes, música, diseño y secciones.
+
+Confirmación: el botón permite seleccionar “Sí asistiré” o “Con mucho cariño, no podré acompañarlos” y muestra una pantalla de agradecimiento. La respuesta NO se envía ni se guarda en Google Sheets, Apps Script, el navegador ni otro almacenamiento. Al cerrar o recargar la página, no queda registro de la selección.
+
+IMPORTANTE: para compartirla con Luis mediante un enlace público, esta carpeta debe publicarse en un servicio de hosting. El ZIP por sí solo es descargable, pero no constituye un enlace público.
+
+Para probarla localmente, descomprime el ZIP y abre index.html en un navegador. Algunas fuentes, iconos y animaciones usan bibliotecas externas y requieren conexión a internet.

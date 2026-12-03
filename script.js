@@ -1,8 +1,8 @@
 const CONFIG = {
   weddingDate: new Date('2027-01-09T17:00:00-06:00'),
-  galleryCount: 19,
+  galleryCount: 5,
   galleryFallback: 'assets/images/galeria-1.jpg',
-  amazonUrl: ''
+  amazonUrl: 'https://www.amazon.com.mx/wedding/guest-view/32YBN92ETQM34'
 };
 
 /* ============================================================
@@ -14,51 +14,16 @@ const GIFT_DATA = {
     {
       owner: 'Luis Ángel',
       bank: 'BANAMEX',
-      clabe: '000000000000000000',
-      card: '0000 0000 0000 0000'
+      clabe: '002496702162009671',
+      card: '5204166176174094'
     },
     {
       owner: 'Mariana',
       bank: 'BBVA',
-      clabe: '000000000000000000',
-      card: '0000 0000 0000 0000'
+      clabe: '012513015548029217',
+      card: '4152314064455812'
     }
   ]
-};
-
-const RSVP_INVITATIONS = {
-  'ARTURO-7Q9K': {
-    family: 'Invitación de Arturo',
-    guests: [
-      { name: 'Arturo', type: 'fixed' },
-      { name: 'Jessi', type: 'fixed' },
-      { name: 'Mamá de Jessi', type: 'fixed' },
-      { name: 'Papá de Jessi', type: 'fixed' },
-      { name: 'Zay', type: 'fixed' },
-      { name: 'Memo', type: 'fixed' },
-      { name: 'Niña de Zay', type: 'fixed' }
-    ]
-  },
-
-  'MAMA-6P4R': {
-    family: 'Invitación de Mamá',
-    guests: [
-      { name: 'Mamá', type: 'fixed' },
-      { name: 'Papá', type: 'fixed' },
-      { name: 'Adrián', type: 'fixed' },
-      { name: 'Paola', type: 'fixed' },
-      { name: 'Karina', type: 'fixed' },
-      { name: 'Diego', type: 'fixed' }
-    ]
-  },
-
-  'COSITA-3N8X': {
-    family: 'Invitación de Cosita',
-    guests: [
-      { name: 'Cosita', type: 'fixed' },
-      { name: 'Acompañante', type: 'open' }
-    ]
-  }
 };
 
 /* ---------------- PRELOADER ---------------- */
@@ -547,11 +512,16 @@ if (giftsSection) {
   });
 }
 
-/* ---------------- RSVP ---------------- */
-const params = new URLSearchParams(location.search);
-const rsvpToken = params.get('r');
-const invitation = rsvpToken ? RSVP_INVITATIONS[rsvpToken] : null;
-const storageKey = `boda-rsvp-github-${rsvpToken || 'sin-codigo'}`;
+/* ---------------- RSVP INDIVIDUAL LOCAL PARA LUIS ---------------- */
+// Esta copia no consulta ni se conecta con Apps Script o Google Sheets.
+// La selección vive únicamente en memoria mientras la página está abierta.
+const rsvpToken = null;
+let invitation = {
+  family: 'Luis',
+  guests: [{ id: 'luis-local', name: 'Luis', type: 'fixed', category: 'Adulto', answer: 'Pendiente', companionName: '' }]
+};
+let invitationError = '';
+let invitationLoading = false;
 
 const modal = document.getElementById('rsvpModal');
 const screenStart = document.getElementById('rsvpScreenStart');
@@ -565,12 +535,11 @@ const totalCountEl = document.getElementById('rsvpTotalCount');
 const validationEl = document.getElementById('rsvpValidation');
 const doneTitleEl = document.getElementById('rsvpDoneTitle');
 const doneTextEl = document.getElementById('rsvpDoneText');
-
-if (invitation) {
-  familyEl.textContent = invitation.family;
-  placesEl.textContent = `${invitation.guests.length} lugares reservados`;
-  totalCountEl.textContent = invitation.guests.length;
-}
+const saveButton = document.getElementById('rsvpSave');
+const declineButton = document.getElementById('rsvpConfirmDecline');
+familyEl.textContent = 'Invitación individual';
+placesEl.textContent = '1 lugar reservado';
+totalCountEl.textContent = '1';
 
 function setScreen(name) {
   screenStart.hidden = name !== 'start';
@@ -580,7 +549,24 @@ function setScreen(name) {
 
 function openRsvp(name = 'start') {
   if (!invitation) {
-    showToast('Esta liga no contiene un código de invitación válido.');
+    if (!rsvpToken) {
+      showToast('Usa el enlace personalizado que te enviaron los novios.');
+      return;
+    }
+    if (invitationLoading) {
+      showToast('Estamos verificando tu invitación. Espera un momento y vuelve a tocar.');
+      return;
+    }
+
+    showToast('No se pudo conectar. Estamos intentando nuevamente…');
+    loadInvitationFromSheet()
+      .then(() => {
+        if (name === 'start') buildGuestList(getServerAnswers());
+        openRsvp(name);
+      })
+      .catch(error => {
+        showToast(error?.message || 'No pudimos cargar tu invitación. Intenta nuevamente.');
+      });
     return;
   }
 
@@ -613,31 +599,36 @@ function escapeHtml(value) {
     .replaceAll("'", '&#039;');
 }
 
-function readSaved() {
-  try {
-    return JSON.parse(localStorage.getItem(storageKey) || 'null');
-  } catch {
-    return null;
-  }
-}
+function getServerAnswers() {
+  const saved = {};
+  if (!invitation) return saved;
 
-function normalizeSavedAnswer(savedItem) {
-  if (typeof savedItem === 'string') {
-    return { response: savedItem, companionName: '' };
-  }
-
-  return savedItem || { response: '', companionName: '' };
+  invitation.guests.forEach((guest, index) => {
+    saved[index] = {
+      response: normalizeSheetAnswer(guest.answer),
+      companionName: guest.companionName || ''
+    };
+  });
+  return saved;
 }
 
 function buildGuestList(saved = {}) {
   if (!invitation) return;
-
   guestListEl.innerHTML = '';
 
-  invitation.guests.forEach((guest, index) => {
-    const savedItem = normalizeSavedAnswer(saved[index]);
-    const isOpen = guest.type === 'open';
+  // Orientación para familias que comparten un mismo enlace.
+  let guidance = document.getElementById('rsvpPartialGuidance');
+  if (!guidance) {
+    guidance = document.createElement('p');
+    guidance.id = 'rsvpPartialGuidance';
+    guidance.className = 'rsvp-copy';
+    guidance.textContent = 'Selecciona únicamente a las personas por las que deseas responder. Los demás familiares podrán compartir su respuesta después con este mismo enlace.';
+    guestListEl.parentNode.insertBefore(guidance, guestListEl);
+  }
 
+  invitation.guests.forEach((guest, index) => {
+    const savedItem = saved[index] || { response: '', companionName: '' };
+    const isOpen = guest.type === 'open';
     const item = document.createElement('article');
     item.className = 'rsvp-guest';
 
@@ -645,6 +636,7 @@ function buildGuestList(saved = {}) {
       <p class="rsvp-guest-name">
         ${escapeHtml(guest.name)}
         ${isOpen ? '<span class="rsvp-open-badge">Lugar abierto</span>' : ''}
+        ${guest.answer && guest.answer !== 'Pendiente' ? '<span class="rsvp-open-badge">Respuesta registrada</span>' : ''}
       </p>
 
       <div class="rsvp-choices">
@@ -655,8 +647,9 @@ function buildGuestList(saved = {}) {
             name="guest-${index}"
             value="yes"
             ${savedItem.response === 'yes' ? 'checked' : ''}
+            ${guest.answer && guest.answer !== 'Pendiente' ? 'disabled' : ''}
           >
-          <label for="g-${index}-yes">Sí asistirá</label>
+          <label for="g-${index}-yes">Sí asistiré</label>
         </div>
 
         <div class="rsvp-choice">
@@ -666,34 +659,29 @@ function buildGuestList(saved = {}) {
             name="guest-${index}"
             value="no"
             ${savedItem.response === 'no' ? 'checked' : ''}
+            ${guest.answer && guest.answer !== 'Pendiente' ? 'disabled' : ''}
           >
-          <label for="g-${index}-no">No asistirá</label>
+          <label for="g-${index}-no">Con mucho cariño, no podré acompañarlos</label>
         </div>
       </div>
 
-      ${
-        isOpen
-          ? `
-            <div
-              class="rsvp-companion-field"
-              id="companion-wrap-${index}"
-              ${savedItem.response === 'yes' ? '' : 'hidden'}
-            >
-              <label for="companion-${index}">
-                Nombre completo del acompañante
-              </label>
-              <input
-                type="text"
-                id="companion-${index}"
-                maxlength="80"
-                autocomplete="name"
-                placeholder="Nombre y apellidos"
-                value="${escapeHtml(savedItem.companionName || '')}"
-              >
-            </div>
-          `
-          : ''
-      }
+      ${isOpen ? `
+        <div
+          class="rsvp-companion-field"
+          id="companion-wrap-${index}"
+          ${savedItem.response === 'yes' ? '' : 'hidden'}
+        >
+          <label for="companion-${index}">Nombre completo del acompañante</label>
+          <input
+            type="text"
+            id="companion-${index}"
+            maxlength="80"
+            autocomplete="name"
+            placeholder="Nombre y apellidos"
+            value="${escapeHtml(savedItem.companionName || '')}"
+          >
+        </div>
+      ` : ''}
     `;
 
     guestListEl.appendChild(item);
@@ -702,14 +690,11 @@ function buildGuestList(saved = {}) {
       const yesRadio = item.querySelector(`#g-${index}-yes`);
       const noRadio = item.querySelector(`#g-${index}-no`);
       const companionWrap = item.querySelector(`#companion-wrap-${index}`);
+      const companionInput = item.querySelector(`#companion-${index}`);
 
       const syncCompanionField = () => {
         companionWrap.hidden = !yesRadio.checked;
-
-        if (noRadio.checked) {
-          const input = item.querySelector(`#companion-${index}`);
-          input.value = '';
-        }
+        if (noRadio.checked && !guest.companionName) companionInput.value = '';
       };
 
       yesRadio.addEventListener('change', syncCompanionField);
@@ -726,175 +711,222 @@ function buildGuestList(saved = {}) {
 
 function getAnswers() {
   const result = {};
-
   if (!invitation) return result;
 
   invitation.guests.forEach((guest, index) => {
-    const selected = document.querySelector(
-      `input[name="guest-${index}"]:checked`
-    );
-
+    // Las respuestas ya guardadas quedan protegidas: no se vuelven a enviar ni editar.
+    if (guest.answer && guest.answer !== 'Pendiente') return;
+    const selected = document.querySelector(`input[name="guest-${index}"]:checked`);
     if (!selected) return;
 
-    result[index] = {
-      response: selected.value,
-      companionName: ''
-    };
-
+    result[index] = { response: selected.value, companionName: '' };
     if (guest.type === 'open' && selected.value === 'yes') {
       const nameInput = document.getElementById(`companion-${index}`);
       result[index].companionName = nameInput?.value.trim() || '';
     }
   });
-
   return result;
 }
 
 function updateSummary() {
   const answers = getAnswers();
-
-  const yes = Object.values(answers)
-    .filter(item => item.response === 'yes')
-    .length;
-
-  yesCountEl.textContent = yes;
+  // Cuenta también los "Asiste" que ya están guardados en Google Sheets.
+  // getAnswers() solo incluye respuestas nuevas de invitados pendientes.
+  const alreadyConfirmed = invitation
+    ? invitation.guests.filter(guest => guest.answer === 'Asiste').length
+    : 0;
+  const newlyConfirmed = Object.values(answers)
+    .filter(item => item.response === 'yes').length;
+  yesCountEl.textContent = alreadyConfirmed + newlyConfirmed;
   validationEl.hidden = true;
 }
 
 function validateAnswers(answers) {
   if (!invitation) return 'Invitación no encontrada.';
-
-  if (Object.keys(answers).length !== invitation.guests.length) {
-    return 'Falta responder Sí o No para uno o más invitados.';
+  const answeredIndexes = Object.keys(answers);
+  if (!answeredIndexes.length) {
+    return 'Selecciona Sí o No para al menos una persona.';
   }
 
-  for (let index = 0; index < invitation.guests.length; index += 1) {
+  for (const indexText of answeredIndexes) {
+    const index = Number(indexText);
     const guest = invitation.guests[index];
     const answer = answers[index];
-
-    if (
-      guest.type === 'open' &&
-      answer.response === 'yes' &&
-      !answer.companionName
-    ) {
+    if (!guest || !answer) return 'Hay una respuesta inválida. Recarga la invitación.';
+    if (guest.type === 'open' && answer.response === 'yes' && !answer.companionName) {
       return 'Escribe el nombre completo del acompañante.';
     }
   }
-
   return '';
-}
-
-function saveRsvp(type, answers) {
-  const payload = {
-    token: rsvpToken,
-    family: invitation.family,
-    type,
-    answers,
-    savedAt: new Date().toISOString()
-  };
-
-  localStorage.setItem(storageKey, JSON.stringify(payload));
-  renderSaved(payload);
 }
 
 function getConfirmedNames(answers) {
   return invitation.guests.flatMap((guest, index) => {
-    const answer = normalizeSavedAnswer(answers[index]);
-
+    const answer = answers[index] || {};
     if (answer.response !== 'yes') return [];
-
     if (guest.type === 'open') {
-      return [answer.companionName || 'Acompañante'];
+      return [answer.companionName || guest.companionName || 'Acompañante'];
     }
-
     return [guest.name];
   });
 }
 
 function renderSaved(payload) {
   if (payload.type === 'declined') {
-    doneTitleEl.textContent =
-      'Hemos registrado que no podrán asistir.';
-
-    doneTextEl.textContent =
-      `La respuesta de ${invitation.family} quedó guardada en este dispositivo.`;
+    doneTitleEl.textContent = 'Hemos registrado que no podrán asistir.';
+    doneTextEl.textContent = `La respuesta de ${invitation.family} quedó registrada en la lista de invitados.`;
   } else {
     const names = getConfirmedNames(payload.answers);
-
-    doneTitleEl.textContent =
-      `${names.length} de ${invitation.guests.length} asistirán.`;
-
+    doneTitleEl.textContent = `${names.length} de ${invitation.guests.length} asistirán.`;
     doneTextEl.textContent = names.length
       ? `Confirmados: ${names.join(', ')}.`
       : 'No se confirmó ningún asistente.';
   }
-
   openRsvp('done');
 }
 
-document.getElementById('rsvpYes').addEventListener('click', () => {
-  if (!invitation) {
-    showToast('Usa el enlace personalizado que te enviaron los novios.');
+let rsvpSaving = false;
+
+async function saveRsvp(type, answers) {
+  // Modo individual sin persistencia: solo muestra la confirmación en esta sesión.
+  // No usa Apps Script, Google Sheets, fetch, JSONP, cookies ni almacenamiento local.
+  if (!rsvpToken) {
+    doneTitleEl.textContent = '¡Muchas gracias por compartirnos tu respuesta!';
+    doneTextEl.textContent = 'Gracias, Luis. Tu respuesta de asistencia ha sido recibida.';
+    openRsvp('done');
     return;
   }
 
-  const saved = readSaved();
-  buildGuestList(saved?.type === 'confirmed' ? saved.answers : {});
+  // Evita envíos duplicados si el invitado toca el botón varias veces.
+  if (rsvpSaving) return;
+  rsvpSaving = true;
+
+  // Enviar únicamente las personas que fueron contestadas en esta ocasión.
+  // Las demás permanecen intactas en Google Sheets.
+  const submitted = Object.entries(answers)
+    .filter(([indexText]) => {
+      const guest = invitation.guests[Number(indexText)];
+      return guest && (!guest.answer || guest.answer === 'Pendiente');
+    })
+    .map(([indexText, answer]) => {
+    const guest = invitation.guests[Number(indexText)];
+    return {
+      guestId: guest.id,
+      answer: answer.response === 'yes' ? 'Asiste' : 'No asiste',
+      ...(guest.type === 'open' && answer.response === 'yes'
+        ? { companionName: answer.companionName }
+        : {})
+    };
+  });
+  if (!submitted.length) {
+    rsvpSaving = false;
+    validationEl.textContent = 'No hay respuestas pendientes por guardar.';
+    validationEl.hidden = false;
+    return;
+  }
+  const activeButton = type === 'declined' ? declineButton : saveButton;
+  const originalContent = activeButton.innerHTML;
+  const buttons = [saveButton, declineButton];
+
+  buttons.forEach(button => {
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+  });
+  activeButton.classList.add('is-loading');
+  activeButton.innerHTML = '<span class="rsvp-spinner" aria-hidden="true"></span><span>Guardando respuesta…</span>';
+
+  try {
+    // Guardado mediante JSONP: evita CORS/preflight y funciona en navegadores integrados
+    // de Messenger y WhatsApp, igual que la lectura de la invitación.
+    const saveResult = await requestRsvpJsonp({
+      action: 'save',
+      token: rsvpToken,
+      answers: JSON.stringify(submitted)
+    });
+    if (!saveResult || !saveResult.ok) {
+      throw new Error(saveResult?.message || 'No se pudo registrar la respuesta.');
+    }
+
+    // Confirmamos leyendo nuevamente la hoja después de que Apps Script responde al guardado.
+    const verification = await requestRsvpJsonp({ action: 'family', token: rsvpToken });
+    if (!verification || !verification.ok) {
+      throw new Error(verification?.message || 'No pudimos verificar el guardado.');
+    }
+
+    const savedById = new Map(verification.guests.map(guest => [guest.id, guest]));
+    for (const item of submitted) {
+      const savedGuest = savedById.get(item.guestId);
+      if (!savedGuest || savedGuest.answer !== item.answer) {
+        throw new Error('No pudimos verificar todas las respuestas guardadas. Intenta nuevamente.');
+      }
+    }
+
+    invitation = mapServerInvitation(verification);
+    const confirmed = invitation.guests.filter(guest => guest.answer === 'Asiste').length;
+    doneTitleEl.textContent = '¡Muchas gracias por compartirnos tu respuesta!';
+    doneTextEl.textContent = `${submitted.length} respuesta(s) registradas. En total, ${confirmed} de ${invitation.guests.length} invitados han confirmado su asistencia. Los demás familiares podrán responder después con este mismo enlace.`;
+    openRsvp('done');
+  } catch (error) {
+    validationEl.textContent = error.message || 'No se pudo guardar la respuesta. Intenta nuevamente.';
+    validationEl.hidden = false;
+    showToast(validationEl.textContent);
+  } finally {
+    activeButton.classList.remove('is-loading');
+    activeButton.innerHTML = originalContent;
+    buttons.forEach(button => {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    });
+    rsvpSaving = false;
+  }
+}
+
+document.getElementById('rsvpYes').addEventListener('click', () => {
+  buildGuestList({});
   openRsvp('start');
 });
 
-document.getElementById('rsvpNo').addEventListener('click', () => {
-  if (!invitation) {
-    showToast('Usa el enlace personalizado que te enviaron los novios.');
-    return;
-  }
+// La respuesta negativa se elige persona por persona en la lista.
+// El botón secundario ya no debe rechazar a toda la familia.
+const individualChoiceButton = document.getElementById('rsvpNo');
+if (individualChoiceButton) {
+  individualChoiceButton.textContent = 'ELEGIR RESPUESTAS';
+  individualChoiceButton.addEventListener('click', () => {
+    if (!invitation) {
+      openRsvp('start');
+      return;
+    }
+    buildGuestList(getServerAnswers());
+    openRsvp('start');
+  });
+}
 
-  openRsvp('decline');
-});
+// Deshabilita la pantalla y el control antiguos de rechazo familiar completo.
+if (screenDecline) screenDecline.hidden = true;
+if (declineButton) declineButton.hidden = true;
 
-document.getElementById('rsvpSave').addEventListener('click', () => {
+saveButton.addEventListener('click', async () => {
   const answers = getAnswers();
   const error = validateAnswers(answers);
-
   if (error) {
     validationEl.textContent = error;
     validationEl.hidden = false;
     return;
   }
-
-  saveRsvp('confirmed', answers);
+  await saveRsvp('confirmed', answers);
 });
 
-document
-  .getElementById('rsvpConfirmDecline')
-  .addEventListener('click', () => {
-    const answers = {};
+// Se elimina el guardado de rechazo familiar completo; cada negativa se elige en la lista.
 
-    invitation.guests.forEach((guest, index) => {
-      answers[index] = {
-        response: 'no',
-        companionName: ''
-      };
-    });
 
-    saveRsvp('declined', answers);
-  });
-
-document
-  .getElementById('rsvpDeclineBack')
-  .addEventListener('click', () => {
-    closeRsvp();
-  });
+document.getElementById('rsvpDeclineBack').addEventListener('click', () => {
+  closeRsvp();
+});
 
 document.getElementById('rsvpEdit').addEventListener('click', () => {
-  const saved = readSaved();
-
-  if (saved?.type === 'confirmed') {
-    buildGuestList(saved.answers);
-    setScreen('start');
-  } else {
-    closeRsvp();
-  }
+  if (!invitation) return;
+  buildGuestList(getServerAnswers());
+  setScreen('start');
 });
 
 /* ---------------- TOAST ---------------- */
